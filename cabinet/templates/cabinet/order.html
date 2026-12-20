@@ -1,0 +1,250 @@
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявка № {{ order.number }} — кабинет покупателя</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link href="{% static 'cabinet/app.css' %}" rel="stylesheet">
+</head>
+<body class="bg-body-tertiary">
+<a class="visually-hidden-focusable btn btn-primary position-absolute m-2" href="#main">Перейти к содержимому</a>
+
+{# ---------- Демо-панель: не часть интерфейса покупателя ---------- #}
+<nav class="demo-bar border-bottom" aria-label="Демо: переключение состояния заявки">
+  <div class="container-lg py-2 d-flex flex-wrap align-items-center gap-2">
+    <span class="badge text-bg-dark">ДЕМО</span>
+    <span class="small text-body-secondary me-1">Состояние заявки для просмотра:</span>
+    <div class="d-flex flex-wrap gap-1">
+      {% for key, label in demo_states %}
+        <a href="?state={{ key }}"
+           class="btn btn-sm {% if key == state %}btn-dark{% else %}btn-outline-secondary{% endif %}"
+           {% if key == state %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</nav>
+
+<main id="main" class="container-lg py-4">
+
+  {# ---------- 1. Шапка: номер, статусы, что делать ---------- #}
+  <section class="card shadow-sm border-0 mb-4" aria-labelledby="order-title">
+    <div class="card-body p-3 p-md-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+          <p class="text-body-secondary small mb-1">Кабинет покупателя · {{ buyer.name }}</p>
+          <h1 id="order-title" class="h3 mb-2">Заявка № {{ order.number }}
+            <span class="fs-6 fw-normal text-body-secondary text-nowrap">от {{ order.created|date:"j E Y" }}</span>
+          </h1>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge rounded-pill status-pill status-proc-{{ processing }}">
+              <span class="visually-hidden">Обработка: </span>{{ processing_label }}</span>
+            <span class="badge rounded-pill status-pill status-pay-{{ payment }}">
+              <span class="visually-hidden">Оплата: </span>{{ payment_label }}</span>
+          </div>
+        </div>
+        <div class="text-md-end">
+          <a href="{% url 'invoice_pdf' %}" class="btn btn-primary" download>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" class="me-1 mb-1"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></svg>
+            Скачать счёт (PDF)
+          </a>
+          <div class="small text-body-secondary mt-1">
+            {% if payment == "not_issued" %}Предварительный счёт по {{ matched_count }} оценённым позициям
+            {% elif payment == "invoiced" %}Счёт {{ invoice.number }} к оплате
+            {% else %}Счёт {{ invoice.number }} оплачен{% endif %}
+            · учебный документ
+          </div>
+        </div>
+      </div>
+
+      {# Что делать покупателю — вычисляется в statuses.guidance() #}
+      <div class="next-step mt-3 p-3 rounded-3 {% if guide.needs_action %}next-step--action{% else %}next-step--wait{% endif %}"
+           role="status">
+        <div class="d-flex gap-2 align-items-start">
+          <span class="next-step__icon" aria-hidden="true">{% if guide.needs_action %}!{% else %}✓{% endif %}</span>
+          <div>
+            <p class="fw-semibold mb-1">
+              {% if guide.needs_action %}<span class="badge text-bg-warning me-1">Требуется ваше действие</span>{% endif %}
+              {{ guide.title }}
+            </p>
+            <p class="mb-1">{{ guide.text }}</p>
+            <p class="mb-0 small text-body-secondary"><strong>Дальше:</strong> {{ guide.next_step }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ---------- 2. Прогресс: два независимых трека ---------- #}
+  <section class="row g-3 mb-4" aria-label="Ход выполнения заявки">
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-body-secondary mb-3">Обработка заявки</h2>
+          <ol class="stepper list-unstyled mb-0">
+            {% for s in processing_steps %}
+              <li class="stepper__item is-{{ s.state }}" {% if s.state == "current" %}aria-current="step"{% endif %}>
+                <span class="stepper__dot" aria-hidden="true">{% if s.state == "done" %}✓{% else %}{{ s.num }}{% endif %}</span>
+                <span class="stepper__label">{{ s.label }}</span>
+                <span class="stepper__hint">{{ s.hint }}</span>
+                <span class="visually-hidden">— {% if s.state == "done" %}пройдено{% elif s.state == "current" %}текущий этап{% else %}впереди{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-body">
+          <h2 class="h6 text-uppercase text-body-secondary mb-3">Оплата</h2>
+          <ol class="stepper stepper--compact list-unstyled mb-0">
+            {% for s in payment_steps %}
+              <li class="stepper__item is-{{ s.state }}" {% if s.state == "current" %}aria-current="step"{% endif %}>
+                <span class="stepper__dot" aria-hidden="true">{% if s.state == "done" %}✓{% else %}{{ s.num }}{% endif %}</span>
+                <span class="stepper__label">{{ s.label }}</span>
+                <span class="visually-hidden">— {% if s.state == "done" %}пройдено{% elif s.state == "current" %}текущий этап{% else %}впереди{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ---------- 3. Позиции — основное содержимое ---------- #}
+  <section class="card shadow-sm border-0 mb-4" aria-labelledby="items-title">
+    <div class="card-body p-3 p-md-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+        <h2 id="items-title" class="h5 mb-0">Позиции заявки</h2>
+        <span class="small text-body-secondary">Подобрано {{ matched_count }} из {{ items|length }}</span>
+      </div>
+
+      {# Десктоп/планшет: таблица #}
+      <div class="table-responsive d-none d-md-block">
+        <table class="table align-middle items-table mb-0">
+          <caption class="visually-hidden">Позиции заявки и предложенные товары поставщика</caption>
+          <thead class="table-light">
+            <tr>
+              <th scope="col" class="text-center">№</th>
+              <th scope="col">Позиция заявки</th>
+              <th scope="col">Предложенный товар</th>
+              <th scope="col" class="text-end">Кол-во</th>
+              <th scope="col">Ед.</th>
+              <th scope="col" class="text-end">Цена</th>
+              <th scope="col" class="text-end">Сумма</th>
+              <th scope="col">Отгрузка</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for i in items %}
+              <tr class="{% if not i.matched %}row-pending{% endif %}">
+                <td class="text-center text-body-secondary">{{ i.id }}</td>
+                <td class="name-cell">{{ i.client_name }}</td>
+                <td class="name-cell">
+                  {% if i.matched %}
+                    <span class="link-arrow" aria-hidden="true">→</span>
+                    {{ i.supplier_name }}
+                    <div class="small text-body-secondary">Арт. {{ i.supplier_sku }}</div>
+                  {% else %}
+                    <span class="text-body-secondary fst-italic">Менеджер подбирает товар</span>
+                  {% endif %}
+                </td>
+                <td class="text-end text-nowrap">{{ i.quantity }}</td>
+                <td class="text-nowrap">{{ i.unit }}</td>
+                {% if i.matched %}
+                  <td class="text-end text-nowrap">{{ i.price }}</td>
+                  <td class="text-end text-nowrap fw-semibold">{{ i.total }}</td>
+                  <td class="small">
+                    {% if shipped %}<span class="text-success fw-semibold">Отгружено</span>{% else %}{{ i.shipping_eta }}{% endif %}
+                  </td>
+                {% else %}
+                  <td colspan="2" class="text-end">
+                    <span class="badge badge-pending">Ожидает подбора</span>
+                    <div class="small text-body-secondary mt-1">цена появится после подбора</div>
+                  </td>
+                  <td class="small text-body-secondary">Срок — после подбора</td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {# Мобильный: карточки #}
+      <ul class="list-unstyled d-md-none mb-0 item-cards">
+        {% for i in items %}
+          <li class="item-card {% if not i.matched %}item-card--pending{% endif %}">
+            <div class="small text-body-secondary mb-1">Позиция {{ i.id }} · {{ i.quantity }} {{ i.unit }}</div>
+            <div class="fw-semibold name-cell">{{ i.client_name }}</div>
+            {% if i.matched %}
+              <div class="name-cell mt-1"><span class="link-arrow" aria-hidden="true">→</span>
+                <span class="visually-hidden">Предложено: </span>{{ i.supplier_name }}
+                <span class="small text-body-secondary">· арт. {{ i.supplier_sku }}</span></div>
+              <dl class="item-card__grid mt-2 mb-0">
+                <dt>Цена</dt><dd>{{ i.price }}</dd>
+                <dt>Сумма</dt><dd class="fw-semibold">{{ i.total }}</dd>
+                <dt>Отгрузка</dt><dd>{% if shipped %}<span class="text-success fw-semibold">Отгружено</span>{% else %}{{ i.shipping_eta }}{% endif %}</dd>
+              </dl>
+            {% else %}
+              <div class="mt-2"><span class="badge badge-pending">Ожидает подбора</span></div>
+              <div class="small text-body-secondary mt-1">Цена и срок появятся после подбора. В итог не входит.</div>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+
+      {# Итог #}
+      <div class="total-box mt-4 p-3 rounded-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+          <span class="fw-semibold">Итого по оценённым позициям:</span>
+          <span class="total-sum">{{ total }}</span>
+        </div>
+        {% if pending_count %}
+          <p class="mb-0 mt-2 small preliminary">
+            <strong>Предварительно:</strong> {{ pending_count }} позиция ещё подбирается, итог может измениться.
+            Сумма по ней будет добавлена после подбора.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  {# ---------- 4. Реквизиты — второстепенно ---------- #}
+  <section class="card shadow-sm border-0 mb-4" aria-labelledby="req-title">
+    <div class="card-body p-3 p-md-4">
+      <h2 id="req-title" class="h6 text-uppercase text-body-secondary mb-3">Реквизиты</h2>
+      <div class="row g-3 small">
+        <div class="col-md-6">
+          <h3 class="h6 mb-2">Покупатель</h3>
+          <dl class="req-list mb-0">
+            <dt>Организация</dt><dd>{{ buyer.name }}</dd>
+            <dt>ИНН / КПП</dt><dd>{{ buyer.inn }} / {{ buyer.kpp }}</dd>
+            <dt>Адрес</dt><dd>{{ buyer.address }}</dd>
+            <dt>E-mail</dt><dd><a href="mailto:{{ buyer.email }}">{{ buyer.email }}</a></dd>
+          </dl>
+        </div>
+        <div class="col-md-6">
+          <h3 class="h6 mb-2">Плательщик</h3>
+          {% if payer %}
+            <dl class="req-list mb-0">
+              <dt>Организация</dt><dd>{{ payer.name }}</dd>
+              <dt>ИНН / КПП</dt><dd>{{ payer.inn }} / {{ payer.kpp }}</dd>
+              <dt>Адрес</dt><dd>{{ payer.address }}</dd>
+            </dl>
+          {% else %}
+            <p class="text-body-secondary mb-0">Совпадает с покупателем.</p>
+          {% endif %}
+        </div>
+      </div>
+      <p class="small text-body-secondary mt-3 mb-0">{{ buyer.note }}</p>
+    </div>
+  </section>
+
+  <footer class="small text-body-secondary text-center">
+    Учебный прототип. Все реквизиты и документы вымышлены; счёт не предназначен для оплаты.
+  </footer>
+</main>
+</body>
+</html>

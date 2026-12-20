@@ -1,0 +1,106 @@
+/* Кабинет покупателя — дополнения к Bootstrap 5 */
+
+:root {
+  --c-done: #198754;
+  --c-current: #0d6efd;
+  --c-upcoming: #adb5bd;
+  --c-pending-bg: #fff8e1;
+  --c-pending-border: #e0a800;
+}
+
+/* Видимый фокус для клавиатуры */
+a:focus-visible, .btn:focus-visible {
+  outline: 3px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+/* Демо-панель: визуально отделена от продукта */
+.demo-bar {
+  background: repeating-linear-gradient(-45deg, #f1f3f5, #f1f3f5 10px, #e9ecef 10px, #e9ecef 20px);
+}
+
+/* Бейджи статусов */
+.status-pill { font-size: .85rem; font-weight: 600; padding: .45em .8em; }
+.status-proc-received, .status-proc-matching { background: #e7f1ff; color: #084298; }
+.status-proc-offer_ready { background: #cfe2ff; color: #052c65; }
+.status-proc-shipped { background: #d1e7dd; color: #0a3622; }
+.status-pay-not_issued { background: #e9ecef; color: #343a40; }
+.status-pay-invoiced { background: #fff3cd; color: #664d03; }
+.status-pay-paid { background: #d1e7dd; color: #0a3622; }
+
+/* Блок «что делать» */
+.next-step--action { background: #fff8e1; border: 1px solid #ffda6a; }
+.next-step--wait { background: #f1f8f4; border: 1px solid #badbcc; }
+.next-step__icon {
+  flex: 0 0 1.75rem; height: 1.75rem; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; color: #fff; background: var(--c-done);
+}
+.next-step--action .next-step__icon { background: #cc9a06; }
+
+/* Прогресс-индикатор этапов */
+.stepper { display: flex; gap: .5rem; counter-reset: s; }
+.stepper__item {
+  flex: 1 1 0; position: relative; display: flex; flex-direction: column;
+  align-items: center; text-align: center; min-width: 0;
+}
+.stepper__item:not(:last-child)::after {           /* соединительная линия */
+  content: ""; position: absolute; top: 1rem; left: calc(50% + 1.2rem);
+  right: calc(-50% + 1.2rem); height: 2px; background: var(--c-upcoming);
+}
+.stepper__item.is-done:not(:last-child)::after { background: var(--c-done); }
+.stepper__dot {
+  width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font-weight: 700;
+  border: 2px solid var(--c-upcoming); color: #6c757d; background: #fff; z-index: 1;
+}
+.is-done .stepper__dot { background: var(--c-done); border-color: var(--c-done); color: #fff; }
+.is-current .stepper__dot {
+  background: var(--c-current); border-color: var(--c-current); color: #fff;
+  box-shadow: 0 0 0 4px rgba(13, 110, 253, .2);
+}
+.stepper__label { margin-top: .4rem; font-weight: 600; font-size: .9rem; line-height: 1.2; }
+.is-upcoming .stepper__label { color: #6c757d; font-weight: 500; }
+.stepper__hint { font-size: .78rem; color: #6c757d; line-height: 1.25; margin-top: .15rem; }
+
+/* На узких экранах этапы — вертикальным списком */
+@media (max-width: 575.98px) {
+  .stepper { flex-direction: column; gap: .75rem; }
+  .stepper__item { flex-direction: row; text-align: left; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  .stepper__item:not(:last-child)::after { display: none; }
+  .stepper__label { margin-top: 0; }
+  .stepper__hint { flex-basis: 100%; padding-left: 2.6rem; margin-top: -.4rem; }
+}
+
+/* Таблица позиций: длинные названия переносятся, не ломая вёрстку */
+.items-table { table-layout: auto; }
+.items-table th { font-size: .8rem; text-transform: uppercase; letter-spacing: .02em; color: #495057; white-space: nowrap; }
+.name-cell {
+  min-width: 12rem; max-width: 22rem;
+  white-space: normal; overflow-wrap: anywhere; hyphens: auto;
+}
+.link-arrow { color: var(--c-current); font-weight: 700; margin-right: .15rem; }
+.row-pending > td { background: var(--c-pending-bg); }
+.row-pending > td:first-child { box-shadow: inset 4px 0 0 var(--c-pending-border); }
+.badge-pending {
+  background: #fff3cd; color: #664d03; border: 1px dashed var(--c-pending-border);
+  font-weight: 600; font-size: .8rem;
+}
+
+/* Мобильные карточки позиций */
+.item-card { border: 1px solid #dee2e6; border-radius: .5rem; padding: .75rem; margin-bottom: .6rem; background: #fff; }
+.item-card--pending { background: var(--c-pending-bg); border: 1px dashed var(--c-pending-border); }
+.item-card .name-cell { max-width: none; min-width: 0; }
+.item-card__grid { display: grid; grid-template-columns: auto 1fr; gap: .15rem .75rem; font-size: .9rem; }
+.item-card__grid dt { font-weight: 400; color: #6c757d; }
+.item-card__grid dd { margin: 0; text-align: right; }
+
+/* Итог */
+.total-box { background: #f1f5ff; border: 1px solid #cfe2ff; }
+.total-sum { font-size: 1.6rem; font-weight: 700; white-space: nowrap; }
+.preliminary { color: #664d03; }
+
+/* Реквизиты */
+.req-list { display: grid; grid-template-columns: 8rem 1fr; gap: .2rem .75rem; }
+.req-list dt { font-weight: 400; color: #6c757d; }
+.req-list dd { margin: 0; overflow-wrap: anywhere; }
